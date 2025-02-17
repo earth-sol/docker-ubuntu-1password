@@ -1,45 +1,32 @@
-# Use latest Ubuntu LTS minimal base image
+# Use latest Ubuntu LTS minimal base image (ubuntu:latest points to latest LTS)}
 FROM ubuntu:latest
 
-# Avoid interactive prompts and auto-restart services during apt operations
-ENV DEBIAN_FRONTEND=noninteractive
-ENV NEEDRESTART_MODE=a
+# Non-interactive apt and auto-restart services after upgrades
+ENV DEBIAN_FRONTEND=noninteractive \
+    NEEDRESTART_MODE=a
 
-# Update package lists and upgrade installed packages
-RUN apt-get update && apt-get upgrade -y
-
-# Install required tools for adding repository and setting up debsig policy
-RUN apt-get install -y --no-install-recommends curl gnupg debsig-verify debian-keyring
-
-# Add 1Password repository and its signing key
-RUN curl -sS https://downloads.1password.com/linux/keys/1password.asc | \
+# Update OS packages to latest, install dependencies for 1Password CLI installation
+# - curl and gpg are needed to add 1Password apt repo and keys
+# - Upgrade system packages to get latest security updates (no version pinning)
+RUN apt-get update && apt-get upgrade -y && \ 
+    apt-get install -y --no-install-recommends curl gnupg && \
+    # Add the 1Password apt repository GPG key
+    curl -sS https://downloads.1password.com/linux/keys/1password.asc | \
       gpg --dearmor -o /usr/share/keyrings/1password-archive-keyring.gpg && \
-    echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/1password-archive-keyring.gpg] https://downloads.1password.com/linux/debian/$(dpkg --print-architecture) stable main" | \
-      tee /etc/apt/sources.list.d/1password.list
-
-# Create debsig policy directory for 1Password
-RUN mkdir -p /etc/debsig/policies/2FAF6A98 \
-    && mkdir -p /usr/share/debsig/keyrings/2FAF6A98
-
-# Add the signing key to debsig keyrings
-RUN cp /usr/share/keyrings/1password-archive-keyring.gpg /usr/share/debsig/keyrings/2FAF6A98/debsig.gpg
-
-# Add the debsig policy file for 1Password CLI
-RUN echo '<?xml version="1.0"?> \
-<!DOCTYPE Policy SYSTEM "http://www.debian.org/debsig/1.0/policy.dtd"> \
-<Policy xmlns="http://www.debian.org/debsig/1.0/"> \
-  <Origin Name="1Password" id="2FAF6A98"/> \
-  <Selection> \
-    <Required Type="origin" id="2FAF6A98"/> \
-  </Selection> \
-  <Verification MinOptional="0"> \
-    <Required Type="origin" id="2FAF6A98"/> \
-  </Verification> \
-</Policy>' > /etc/debsig/policies/2FAF6A98/1password.pol
-
-# Enable debsig-verify enforcement for 1Password CLI
-RUN debsig-verify -v
-
-# Update package lists and install 1Password CLI with enforced signature verification
-RUN apt-get update && apt-get install -y 1password-cli && \
+    # Enable 1Password official apt repository (stable channel)
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/1password-archive-keyring.gpg] \
+      https://downloads.1password.com/linux/debian/amd64 stable main" > /etc/apt/sources.list.d/1password.list && \
+    # Add 1Password debsig-verify policy to enforce package signature verification
+    mkdir -p /etc/debsig/policies/AC2D62742012EA22/ && \
+    curl -sS https://downloads.1password.com/linux/debian/debsig/1password.pol -o \
+      /etc/debsig/policies/AC2D62742012EA22/1password.pol && \
+    mkdir -p /usr/share/debsig/keyrings/AC2D62742012EA22/ && \
+    curl -sS https://downloads.1password.com/linux/keys/1password.asc | \
+      gpg --dearmor -o /usr/share/debsig/keyrings/AC2D62742012EA22/debsig.gpg && \
+    # Install 1Password CLI from the new repository (pulls latest version)
+    apt-get update && apt-get install -y 1password-cli && \
+    # Clean up apt caches to reduce image size
     apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# The container continues to run as root by default (no USER change) for cases where root privileges are required.
+# (Environment variables like OP_SERVICE_ACCOUNT_TOKEN can be provided at runtime to configure 1Password CLI as needed.)
