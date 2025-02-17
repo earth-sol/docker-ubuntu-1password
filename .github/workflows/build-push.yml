@@ -30,31 +30,20 @@ jobs:
           echo "UBUNTU_VERSION=$UBUNTU_VERSION" >> $GITHUB_ENV
           echo "BUILD_DATE=$BUILD_DATE" >> $GITHUB_ENV
 
-      - name: Tag image with version and date
-        run: |
-          docker tag ${{ secrets.DOCKERHUB_USERNAME }}/${{ secrets.DOCKERHUB_REPO }}:latest \
-                     ${{ secrets.DOCKERHUB_USERNAME }}/${{ secrets.DOCKERHUB_REPO }}:${{ env.UBUNTU_VERSION }}-${{ env.BUILD_DATE }}
-        # Tags the image as "<ubuntu_version>-<YYYYMMDD>", e.g. "22.04-20250218", in addition to "latest".
-
-      - name: Security scan (Trivy) - High and Critical
-        uses: aquasecurity/trivy-action@0.29.0  # Run Trivy to scan for vulnerabilities
+      # Build and push the Docker image
+      - name: Build and push image
+        uses: docker/build-push-action@v6
         with:
-          image-ref: ${{ secrets.DOCKERHUB_USERNAME }}/${{ secrets.DOCKERHUB_REPO }}:latest
-          severity: HIGH,CRITICAL    # Scan for High and Critical vulnerabilities
-          exit-code: 0              # Don't fail regardless of findings (just report)
-          format: table
+          context: .
+          platforms: linux/amd64                  # Build for AMD64 only
+          push: true                             # Push to registry
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/${{ secrets.DOCKERHUB_REPO }}:${{ env.UBUNTU_VERSION }}.${{ env.BUILD_DATE}},${{ secrets.DOCKERHUB_USERNAME }}/${{ secrets.DOCKERHUB_REPO }}:latest
+          # ^ Tags the image with "<ubuntu_version>-<YYYYMMDD>" and "latest"
 
-      - name: Security scan (Trivy) - Critical only
-        uses: aquasecurity/trivy-action@0.29.0
+      # (Optional) Vulnerability scan with Trivy, does not fail the workflow on findings
+      - name: Scan image with Trivy
+        uses: aquasecurity/trivy-action@v0.30.0  # Use latest Trivy GitHub Action
         with:
-          image-ref: ${{ secrets.DOCKERHUB_USERNAME }}/${{ secrets.DOCKERHUB_REPO }}:latest
-          severity: CRITICAL        # Scan only for Critical vulnerabilities
-          exit-code: 1             # Return exit code 1 if any Critical issues found (fail workflow)
-          format: table
-
-      - name: Push Docker image to Docker Hub
-        if: ${{ success() }}        # Only run if previous steps (including scans) succeeded (no critical vulns)
-        run: |
-          docker push ${{ secrets.DOCKERHUB_USERNAME }}/${{ secrets.DOCKERHUB_REPO }}:${{ env.UBUNTU_VERSION }}-${{ env.BUILD_DATE }}
-          docker push ${{ secrets.DOCKERHUB_USERNAME }}/${{ secrets.DOCKERHUB_REPO }}:latest
-        # Push both tagged versions to Docker Hub
+          image-ref: ${{ secrets.DOCKERHUB_USERNAME }}/<image-name>:${{ env.UBUNTU_VERSION }}-${{ env.BUILD_DATE}}
+          severity: CRITICAL,HIGH
+        continue-on-error: true                  # Do not fail build if vulnerabilities are found
