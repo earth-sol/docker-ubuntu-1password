@@ -2,7 +2,7 @@
 FROM 1password/op:2 AS opcli
 
 # Use latest Ubuntu LTS base image
-FROM ubuntu:latest
+FROM ubuntu:rolling
 
 # Non-interactive apt and auto-restart services after upgrade (needrestart)
 ENV DEBIAN_FRONTEND=noninteractive \
