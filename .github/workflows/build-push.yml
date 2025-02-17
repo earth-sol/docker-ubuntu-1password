@@ -42,7 +42,7 @@ jobs:
 
       # (Optional) Vulnerability scan with Trivy, does not fail the workflow on findings
       - name: Scan image with Trivy
-        uses: aquasecurity/trivy-action@v0.30.0  # Use latest Trivy GitHub Action
+        uses: aquasecurity/trivy-action@0.29.0  # Use latest Trivy GitHub Action
         with:
           image-ref: ${{ secrets.DOCKERHUB_USERNAME }}/<image-name>:${{ env.UBUNTU_VERSION }}-${{ env.BUILD_DATE}}
           severity: CRITICAL,HIGH
