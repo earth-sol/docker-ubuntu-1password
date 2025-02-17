@@ -1,5 +1,5 @@
 # Use latest Ubuntu LTS minimal base image (ubuntu:latest points to latest LTS)}
-FROM ubuntu:latest
+FROM ubuntu:rolling
 
 # Non-interactive apt and auto-restart services after upgrades
 ENV DEBIAN_FRONTEND=noninteractive \
