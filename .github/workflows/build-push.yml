@@ -21,25 +21,19 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Build Docker image (amd64)
-        run: docker build --platform linux/amd64 -t ${{ secrets.DOCKERHUB_USERNAME }}/${{ secrets.DOCKERHUB_REPO }}:latest . 
-        # Build the Docker image for AMD64 architecture only
-
-      - name: Extract Ubuntu version and date
+      - name: Determine base Ubuntu version and date
         id: vars
         run: |
-          # Get Ubuntu version from /etc/os-release inside the image
-          UBUNTU_VERSION=$(docker run --rm ${{ secrets.DOCKERHUB_USERNAME }}/${{ secrets.DOCKERHUB_REPO }}:latest \
-                           sh -c "grep ^VERSION_ID /etc/os-release | cut -d= -f2 | tr -d '\"'")
-          # Get current date in YYYYMMDD format for (UTC+8)
-          HKT_DATE=$(date -u -d "8 hour" +%Y%m%d)
+          docker pull ubuntu:latest
+          UBUNTU_VERSION=$(docker run --rm ubuntu:latest bash -c 'source /etc/os-release && echo $VERSION_ID')
+          BUILD_DATE=$(date -u +%Y%m%d)
           echo "UBUNTU_VERSION=$UBUNTU_VERSION" >> $GITHUB_ENV
-          echo "UTC8_DATE=$UTC8_DATE" >> $GITHUB_ENV
+          echo "BUILD_DATE=$BUILD_DATE" >> $GITHUB_ENV
 
       - name: Tag image with version and date
         run: |
           docker tag ${{ secrets.DOCKERHUB_USERNAME }}/${{ secrets.DOCKERHUB_REPO }}:latest \
-                     ${{ secrets.DOCKERHUB_USERNAME }}/${{ secrets.DOCKERHUB_REPO }}:${{ env.UBUNTU_VERSION }}-${{ env.UTC8_DATE }}
+                     ${{ secrets.DOCKERHUB_USERNAME }}/${{ secrets.DOCKERHUB_REPO }}:${{ env.UBUNTU_VERSION }}-${{ env.BUILD_DATE }}
         # Tags the image as "<ubuntu_version>-<YYYYMMDD>", e.g. "22.04-20250218", in addition to "latest".
 
       - name: Security scan (Trivy) - High and Critical
@@ -61,6 +55,6 @@ jobs:
       - name: Push Docker image to Docker Hub
         if: ${{ success() }}        # Only run if previous steps (including scans) succeeded (no critical vulns)
         run: |
-          docker push ${{ secrets.DOCKERHUB_USERNAME }}/${{ secrets.DOCKERHUB_REPO }}:${{ env.UBUNTU_VERSION }}-${{ env.UTC8_DATE }}
+          docker push ${{ secrets.DOCKERHUB_USERNAME }}/${{ secrets.DOCKERHUB_REPO }}:${{ env.UBUNTU_VERSION }}-${{ env.BUILD_DATE }}
           docker push ${{ secrets.DOCKERHUB_USERNAME }}/${{ secrets.DOCKERHUB_REPO }}:latest
         # Push both tagged versions to Docker Hub
