@@ -12,8 +12,9 @@ RUN apt-get update && apt-get upgrade -y && \
 
 # Install latest Go from official website
 RUN set -eux; \
-    GO_LATEST="$(curl -sSL https://go.dev/VERSION?m=text)"; \  # Fetch latest Go version (e.g., "go1.22.12")
-    curl -q "https://dl.google.com/go/${GO_LATEST}.linux-amd64.tar.gz" -O /tmp/go.tgz; \
+    # Fetch latest Go version
+    GO_LATEST="$(curl -sSL https://go.dev/VERSION?m=text)"; \
+    curl -fsSL "https://dl.google.com/go/${GO_LATEST}.linux-amd64.tar.gz" -o /tmp/go.tgz; \
     tar -C /usr/local -xzf /tmp/go.tgz; \
     rm /tmp/go.tgz; \
     # Add Go to PATH for subsequent steps
