@@ -1,3 +1,6 @@
+# Stage 1: 1Password CLI (op) source
+FROM 1password/op:2 AS opcli
+
 # Use latest Ubuntu LTS base image
 FROM ubuntu:latest
 
@@ -7,40 +10,10 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 # Update OS and install required tools (curl, gnupg, ca-certificates)
 RUN apt-get update && apt-get upgrade -y && \
-    apt-get install -y --no-install-recommends curl gnupg ca-certificates && \
-    rm -rf /var/lib/apt/lists/*
+    apt-get install -y --no-install-recommends curl gnupg ca-certificates
 
-# Install the latest Go version manually from the official website
-RUN set -eux; \
-    GO_VERSION=$(curl -sSL https://go.dev/VERSION?m=text | head -n1); \
-    curl -fsSL "https://dl.google.com/go/${GO_VERSION}.linux-amd64.tar.gz" -o /tmp/go.tgz; \
-    tar -C /usr/local -xzf /tmp/go.tgz; \
-    rm /tmp/go.tgz; \
-    /usr/local/go/bin/go version
+# Copy 1Password CLI
+COPY --from=opcli /usr/local/bin/op /usr/local/bin/op
 
-# Ensure Go is available in the system PATH
-ENV PATH="/usr/local/go/bin:${PATH}"
-
-# Verify installation
-RUN go version
-
-# Add 1Password apt repository and install 1Password CLI
-RUN apt-get update && apt-get install -y --no-install-recommends curl gnupg && \
-    # Import 1Password GPG key to keyring
-    curl -sS https://downloads.1password.com/linux/keys/1password.asc | \
-        gpg --dearmor -o /usr/share/keyrings/1password-archive-keyring.gpg && \
-    # Add 1Password apt repo (signed-by the imported key)
-    echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/1password-archive-keyring.gpg] \
-https://downloads.1password.com/linux/debian/$(dpkg --print-architecture) stable main" > \
-        /etc/apt/sources.list.d/1password.list && \
-    # Configure debsig-verify policy for 1Password packages
-    mkdir -p /etc/debsig/policies/AC2D62742012EA22/ && \
-    curl -sS https://downloads.1password.com/linux/debian/debsig/1password.pol -o \
-        /etc/debsig/policies/AC2D62742012EA22/1password.pol && \
-    mkdir -p /usr/share/debsig/keyrings/AC2D62742012EA22 && \
-    cp /usr/share/keyrings/1password-archive-keyring.gpg \
-       /usr/share/debsig/keyrings/AC2D62742012EA22/debsig.gpg && \
-    # Install 1Password CLI
-    apt-get update && apt-get install -y --no-install-recommends 1password-cli && \
-    # Cleanup APT caches to reduce image size
-    apt-get clean && rm -rf /var/lib/apt/lists/*
+# Cleanup APT caches to reduce image size
+RUN   apt-get clean && rm -rf /var/lib/apt/lists/*
