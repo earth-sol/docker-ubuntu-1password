@@ -43,7 +43,7 @@ jobs:
         # Tags the image as "<ubuntu_version>-<YYYYMMDD>", e.g. "22.04-20250218", in addition to "latest".
 
       - name: Security scan (Trivy) - High and Critical
-        uses: aquasecurity/trivy-action@v0.29.0  # Run Trivy to scan for vulnerabilities
+        uses: aquasecurity/trivy-action@0.29.0  # Run Trivy to scan for vulnerabilities
         with:
           image-ref: ${{ secrets.DOCKERHUB_USERNAME }}/${{ secrets.DOCKERHUB_REPO }}:latest
           severity: HIGH,CRITICAL    # Scan for High and Critical vulnerabilities
@@ -51,7 +51,7 @@ jobs:
           format: table
 
       - name: Security scan (Trivy) - Critical only
-        uses: aquasecurity/trivy-action@v0.29.0
+        uses: aquasecurity/trivy-action@0.29.0
         with:
           image-ref: ${{ secrets.DOCKERHUB_USERNAME }}/${{ secrets.DOCKERHUB_REPO }}:latest
           severity: CRITICAL        # Scan only for Critical vulnerabilities
