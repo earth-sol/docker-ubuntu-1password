@@ -10,17 +10,19 @@ RUN apt-get update && apt-get upgrade -y && \
     apt-get install -y --no-install-recommends curl gnupg ca-certificates && \
     rm -rf /var/lib/apt/lists/*
 
-# Install latest Go from official website
+# Install the latest Go version manually from the official website
 RUN set -eux; \
-    # Fetch latest Go version
-    GO_LATEST="$(curl -sSL https://go.dev/VERSION?m=text)"; \
-    curl -fsSL "https://dl.google.com/go/${GO_LATEST}.linux-amd64.tar.gz" -o /tmp/go.tgz; \
+    GO_VERSION="$(curl -sSL https://go.dev/VERSION?m=text)"; \
+    curl -fsSL "https://dl.google.com/go/${GO_VERSION}.linux-amd64.tar.gz" -o /tmp/go.tgz; \
     tar -C /usr/local -xzf /tmp/go.tgz; \
     rm /tmp/go.tgz; \
-    # Add Go to PATH for subsequent steps
-    export PATH="/usr/local/go/bin:$PATH"; \
-    # Verify installation
-    go version
+    /usr/local/go/bin/go version
+
+# Ensure Go is available in the system PATH
+ENV PATH="/usr/local/go/bin:${PATH}"
+
+# Verify installation
+RUN go version
 
 # Update critical Go modules to patched versions (crypto, net)
 ENV PATH="/usr/local/go/bin:${PATH}"
