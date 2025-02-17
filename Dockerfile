@@ -9,7 +9,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 # - curl and gpg are needed to add 1Password apt repo and keys
 # - Upgrade system packages to get latest security updates (no version pinning)
 RUN apt-get update && apt-get upgrade -y && \ 
-    apt-get install -y --no-install-recommends curl gnupg && \
+    apt-get install -y --no-install-recommends ca-certificates curl gnupg && \
     # Add the 1Password apt repository GPG key
     curl -sS https://downloads.1password.com/linux/keys/1password.asc | \
       gpg --dearmor -o /usr/share/keyrings/1password-archive-keyring.gpg && \
