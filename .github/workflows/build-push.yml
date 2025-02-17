@@ -24,8 +24,8 @@ jobs:
       - name: Determine base Ubuntu version and date
         id: vars
         run: |
-          docker pull ubuntu:latest
-          UBUNTU_VERSION=$(docker run --rm ubuntu:latest bash -c 'source /etc/os-release && echo $VERSION_ID')
+          docker pull ubuntu:rolling
+          UBUNTU_VERSION=$(docker run --rm ubuntu:rolling bash -c 'source /etc/os-release && echo $VERSION_ID')
           BUILD_DATE=$(date -u +%Y%m%d)
           echo "UBUNTU_VERSION=$UBUNTU_VERSION" >> $GITHUB_ENV
           echo "BUILD_DATE=$BUILD_DATE" >> $GITHUB_ENV
@@ -44,6 +44,6 @@ jobs:
       - name: Scan image with Trivy
         uses: aquasecurity/trivy-action@0.29.0  # Use latest Trivy GitHub Action
         with:
-          image-ref: ${{ secrets.DOCKERHUB_USERNAME }}/<image-name>:${{ env.UBUNTU_VERSION }}-${{ env.BUILD_DATE}}
+          image-ref: ${{ secrets.DOCKERHUB_USERNAME }}/${{ secrets.DOCKERHUB_REPO }}:${{ env.UBUNTU_VERSION }}-${{ env.BUILD_DATE}}
           severity: CRITICAL,HIGH
         continue-on-error: true                  # Do not fail build if vulnerabilities are found
