@@ -12,7 +12,7 @@ RUN apt-get update && apt-get upgrade -y && \
 
 # Install the latest Go version manually from the official website
 RUN set -eux; \
-    GO_VERSION="$(curl -sSL https://go.dev/VERSION?m=text)"; \
+    GO_VERSION=$(curl -sSL https://go.dev/VERSION?m=text | head -n1); \
     curl -fsSL "https://dl.google.com/go/${GO_VERSION}.linux-amd64.tar.gz" -o /tmp/go.tgz; \
     tar -C /usr/local -xzf /tmp/go.tgz; \
     rm /tmp/go.tgz; \
