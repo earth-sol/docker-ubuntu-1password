@@ -1,32 +1,51 @@
-# Use latest Ubuntu LTS minimal base image (ubuntu:latest points to latest LTS)}
-FROM ubuntu:rolling
+# Use latest Ubuntu LTS base image
+FROM ubuntu:latest
 
-# Non-interactive apt and auto-restart services after upgrades
+# Non-interactive apt and auto-restart services after upgrade (needrestart)
 ENV DEBIAN_FRONTEND=noninteractive \
     NEEDRESTART_MODE=a
 
-# Update OS packages to latest, install dependencies for 1Password CLI installation
-# - curl and gpg are needed to add 1Password apt repo and keys
-# - Upgrade system packages to get latest security updates (no version pinning)
-RUN apt-get update && apt-get upgrade -y && \ 
-    apt-get install -y --no-install-recommends ca-certificates curl gnupg && \
-    # Add the 1Password apt repository GPG key
+# Update OS and install required tools (curl, gnupg, ca-certificates)
+RUN apt-get update && apt-get upgrade -y && \
+    apt-get install -y --no-install-recommends curl gnupg ca-certificates && \
+    rm -rf /var/lib/apt/lists/*
+
+# Install latest Go from official website
+RUN set -eux; \
+    GO_LATEST="$(curl -sSL https://go.dev/VERSION?m=text)"; \  # Fetch latest Go version (e.g., "go1.22.12")
+    wget -q "https://dl.google.com/go/${GO_LATEST}.linux-amd64.tar.gz" -O /tmp/go.tgz; \
+    tar -C /usr/local -xzf /tmp/go.tgz; \
+    rm /tmp/go.tgz; \
+    # Add Go to PATH for subsequent steps
+    export PATH="/usr/local/go/bin:$PATH"; \
+    # Verify installation
+    go version
+
+# Update critical Go modules to patched versions (crypto, net)
+ENV PATH="/usr/local/go/bin:${PATH}"
+RUN set -eux; \
+    mkdir /tmp/gomod && cd /tmp/gomod && go mod init temp; \
+    # Fetch patched modules
+    go get golang.org/x/crypto@v0.31.0 golang.org/x/net@v0.33.0; \
+    cd / && rm -rf /tmp/gomod
+
+# Add 1Password apt repository and install 1Password CLI
+RUN apt-get update && apt-get install -y --no-install-recommends curl gnupg && \
+    # Import 1Password GPG key to keyring
     curl -sS https://downloads.1password.com/linux/keys/1password.asc | \
-      gpg --dearmor -o /usr/share/keyrings/1password-archive-keyring.gpg && \
-    # Enable 1Password official apt repository (stable channel)
+        gpg --dearmor -o /usr/share/keyrings/1password-archive-keyring.gpg && \
+    # Add 1Password apt repo (signed-by the imported key)
     echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/1password-archive-keyring.gpg] \
-      https://downloads.1password.com/linux/debian/amd64 stable main" > /etc/apt/sources.list.d/1password.list && \
-    # Add 1Password debsig-verify policy to enforce package signature verification
+https://downloads.1password.com/linux/debian/$(dpkg --print-architecture) stable main" > \
+        /etc/apt/sources.list.d/1password.list && \
+    # Configure debsig-verify policy for 1Password packages
     mkdir -p /etc/debsig/policies/AC2D62742012EA22/ && \
     curl -sS https://downloads.1password.com/linux/debian/debsig/1password.pol -o \
-      /etc/debsig/policies/AC2D62742012EA22/1password.pol && \
-    mkdir -p /usr/share/debsig/keyrings/AC2D62742012EA22/ && \
-    curl -sS https://downloads.1password.com/linux/keys/1password.asc | \
-      gpg --dearmor -o /usr/share/debsig/keyrings/AC2D62742012EA22/debsig.gpg && \
-    # Install 1Password CLI from the new repository (pulls latest version)
-    apt-get update && apt-get install -y 1password-cli && \
-    # Clean up apt caches to reduce image size
+        /etc/debsig/policies/AC2D62742012EA22/1password.pol && \
+    mkdir -p /usr/share/debsig/keyrings/AC2D62742012EA22 && \
+    cp /usr/share/keyrings/1password-archive-keyring.gpg \
+       /usr/share/debsig/keyrings/AC2D62742012EA22/debsig.gpg && \
+    # Install 1Password CLI
+    apt-get update && apt-get install -y --no-install-recommends 1password-cli && \
+    # Cleanup APT caches to reduce image size
     apt-get clean && rm -rf /var/lib/apt/lists/*
-
-# The container continues to run as root by default (no USER change) for cases where root privileges are required.
-# (Environment variables like OP_SERVICE_ACCOUNT_TOKEN can be provided at runtime to configure 1Password CLI as needed.)
