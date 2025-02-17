@@ -24,14 +24,6 @@ ENV PATH="/usr/local/go/bin:${PATH}"
 # Verify installation
 RUN go version
 
-# Update critical Go modules to patched versions (crypto, net)
-ENV PATH="/usr/local/go/bin:${PATH}"
-RUN set -eux; \
-    mkdir /tmp/gomod && cd /tmp/gomod && go mod init temp; \
-    # Fetch patched modules
-    go get golang.org/x/crypto@v0.31.0 golang.org/x/net@v0.33.0; \
-    cd / && rm -rf /tmp/gomod
-
 # Add 1Password apt repository and install 1Password CLI
 RUN apt-get update && apt-get install -y --no-install-recommends curl gnupg && \
     # Import 1Password GPG key to keyring
