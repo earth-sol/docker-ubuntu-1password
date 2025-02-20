@@ -14,7 +14,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 FROM 1password/op:2 AS opcli
 
 # Strip debug symbols from the 1Password CLI binary to reduce size
-RUN strip --strip-unneeded /usr/local/bin/op
+# RUN strip --strip-unneeded /usr/local/bin/op
 
 # Use latest Ubuntu LTS base image
 FROM ubuntu:rolling AS final
