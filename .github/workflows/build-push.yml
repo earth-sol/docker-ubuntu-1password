@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest  # Use GitHub-hosted runner (Ubuntu)
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4  # Use latest checkout action
+        uses: actions/checkout@v6  # Use latest checkout action
 
       - name: Set up Docker Buildx (builder)
         uses: docker/setup-buildx-action@v3  # Set up Docker buildx for building images
